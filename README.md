@@ -1,2 +1,2 @@
-# WordleDeutsch
-German Wordle made in unity
+# Wortraten
+German word guessing game made in Unity.
