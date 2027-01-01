@@ -13,7 +13,7 @@ public class WordleGameLogic : MonoBehaviour
     public event System.Action<string> OnStringChange;
     public event System.Action<TileState[]> OnRowCompletion;
     public event System.Action OnInvalidGuess;
-    public event System.Action OnGameLoss;
+    public event System.Action<string> OnGameLoss;
     public event System.Action OnGameWin;
     public event System.Action OnGameReset;
     public int CurrRow { get; private set; }
@@ -21,7 +21,7 @@ public class WordleGameLogic : MonoBehaviour
     private HashSet<string> allowedWords;
     private string[] potentialSolutions;
     private bool runningGame = true;
-    public string solution;
+    private string solution;
 
     void Awake()
     {
@@ -84,7 +84,7 @@ public class WordleGameLogic : MonoBehaviour
             }
             else
             {
-                OnGameLoss?.Invoke();
+                OnGameLoss?.Invoke(solution);
                 runningGame = false;
                 return;
             }

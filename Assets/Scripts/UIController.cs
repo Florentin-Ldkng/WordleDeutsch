@@ -129,10 +129,10 @@ public class UIController : MonoBehaviour
         upperHeadline.text = "Gewonnen";
         lowerHeadline.text = "Enter zum Neustarten";
     }
-    private void OnGameLoss()
+    private void OnGameLoss(string solution)
     {
-        upperHeadline.text = "Verloren";
-        lowerHeadline.text = "Enter zum Neustarten";
+        upperHeadline.text = $"Lösung: {solution.ToUpperInvariant()}";
+        lowerHeadline.text = "Verloren, Enter zum Neustarten";
     }
 }
 
