@@ -12,10 +12,15 @@ public class WordleGameLogic : MonoBehaviour
     TextAsset allowedTextAsset, solutionTextAsset;
     public event System.Action<string> OnStringChange;
     public event System.Action<TileState[]> OnRowCompletion;
+    public event System.Action OnInvalidGuess;
+    public event System.Action OnGameLoss;
+    public event System.Action OnGameWin;
+    public event System.Action OnGameReset;
     public int CurrRow { get; private set; }
     private string currentGuess = "";
     private HashSet<string> allowedWords;
     private string[] potentialSolutions;
+    private bool runningGame = true;
     public string solution;
 
     void Awake()
@@ -39,6 +44,10 @@ public class WordleGameLogic : MonoBehaviour
 
     private void ReadoutKeyboardChars(char character)
     {
+        if (!runningGame)
+        {
+            return;
+        }
         if (char.IsLetter(character) && currentGuess.Length < 5)
         {
             currentGuess += char.ToUpperInvariant(character);
@@ -48,15 +57,49 @@ public class WordleGameLogic : MonoBehaviour
 
     private void OnEnterPress(InputAction.CallbackContext context)
     {
+        if (!runningGame)
+        {            
+            DrawSolution();
+            currentGuess = "";
+            CurrRow = 0;
+            OnGameReset?.Invoke();
+            runningGame = true;
+            return;
+        }
         if (currentGuess.Length == 5 && allowedWords.Contains(currentGuess))
         {
-            OnRowCompletion?.Invoke(EvalGuess());
-            currentGuess = "";
-            CurrRow++;
+            OnRowCompletion?.Invoke(EvalGuess());            
+
+            if (solution == currentGuess)
+            {
+                OnGameWin?.Invoke();
+                runningGame = false;
+                return;
+            }
+
+            if (CurrRow < 5)
+            {
+                CurrRow++;
+                currentGuess = "";
+            }
+            else
+            {
+                OnGameLoss?.Invoke();
+                runningGame = false;
+                return;
+            }
+        }
+        else
+        {
+            OnInvalidGuess?.Invoke();
         }
     }
     private void OnBackspacePress(InputAction.CallbackContext context)
     {
+        if (!runningGame)
+        {
+            return;
+        }
         if (currentGuess.Length > 0)
         {
             currentGuess = currentGuess.Remove(currentGuess.Length - 1);

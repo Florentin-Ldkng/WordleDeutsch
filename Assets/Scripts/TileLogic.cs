@@ -22,4 +22,8 @@ public class TileLogic : MonoBehaviour
     {
         tileText.text = letter.ToString();
     }
+    public Color GetColor()
+    {
+        return tileBackground.color;
+    }
 }

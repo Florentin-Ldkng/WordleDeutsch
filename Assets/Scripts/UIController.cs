@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -10,7 +11,13 @@ public class UIController : MonoBehaviour
     [SerializeField]
     WordleGameLogic gameLogic;
     [SerializeField]
-    Color wrongColor, correctLetterColor, correctPlacementColor;
+    Color wrongColor, correctLetterColor, correctPlacementColor, invalidGuessColor, standardColor;
+    [SerializeField]
+    [Range(0.05f,1f)]
+    float invalidFlashRecoveryTime;
+    [SerializeField]
+    TextMeshProUGUI upperHeadline,lowerHeadline;
+    Coroutine flashColorCoroutine;
     void Awake()
     {
         Tiles = this.GetComponentsInChildren<TileLogic>().ToList();
@@ -19,11 +26,19 @@ public class UIController : MonoBehaviour
     {
         gameLogic.OnStringChange += OnStringChange;
         gameLogic.OnRowCompletion += OnRowCompletion;
+        gameLogic.OnInvalidGuess += OnInvalidGuess;
+        gameLogic.OnGameReset += OnGameReset;
+        gameLogic.OnGameLoss += OnGameLoss;
+        gameLogic.OnGameWin += OnGameWin;
     }
     void OnDisable()
     {
         gameLogic.OnStringChange -= OnStringChange;
         gameLogic.OnRowCompletion -= OnRowCompletion;
+        gameLogic.OnInvalidGuess -= OnInvalidGuess;
+        gameLogic.OnGameReset -= OnGameReset;
+        gameLogic.OnGameLoss -= OnGameLoss;
+        gameLogic.OnGameWin -= OnGameWin;
     }
 
     private void OnStringChange(string currString)
@@ -43,6 +58,11 @@ public class UIController : MonoBehaviour
     }
     private void OnRowCompletion(TileState[] tileStates)
     {
+        if (flashColorCoroutine != null)
+        {
+            StopCoroutine(flashColorCoroutine);
+        }
+
         for (int i = 0; i < tileStates.Length; i++)
         {
             var tileBGColor = tileStates[i] switch
@@ -55,6 +75,64 @@ public class UIController : MonoBehaviour
 
             Tiles[(gameLogic.CurrRow * 5) + i].SetColor(tileBGColor);
         }
+    }
+    private void OnInvalidGuess()
+    {
+        if (flashColorCoroutine != null)
+        {
+            StopCoroutine(flashColorCoroutine);
+        }
+
+        flashColorCoroutine = StartCoroutine(FlashRowRed());
+    }
+
+    private IEnumerator FlashRowRed()
+    {
+        int rowIndex = gameLogic.CurrRow * 5;
+
+        float ellapsedTime = 0;
+        for (int i = 0; i < 5; i++)
+        {
+            Tiles[rowIndex + i].SetColor(invalidGuessColor);
+        }
+
+
+        while (ellapsedTime / invalidFlashRecoveryTime <= 1)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Tiles[rowIndex + i].SetColor(Color.Lerp(invalidGuessColor,standardColor,ellapsedTime / invalidFlashRecoveryTime));
+            }
+            ellapsedTime += Time.deltaTime;
+            yield return null;
+        }
+
+        for (int i = 0; i < 5; i++)
+        {
+            Tiles[rowIndex + i].SetColor(standardColor);
+        }
+    }
+
+    private void OnGameReset()
+    {
+        upperHeadline.text = "Wortraten";
+        lowerHeadline.text = "Wort tippen, Enter zum Prüfen";
+        foreach (var tile in Tiles)
+        {
+            tile.SetColor(standardColor);
+            tile.ClearLetter();
+        } 
+    }
+
+    private void OnGameWin()
+    {
+        upperHeadline.text = "Gewonnen";
+        lowerHeadline.text = "Enter zum Neustarten";
+    }
+    private void OnGameLoss()
+    {
+        upperHeadline.text = "Verloren";
+        lowerHeadline.text = "Enter zum Neustarten";
     }
 }
 
